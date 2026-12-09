@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PoE2 Campaign Companion</title>
+<meta name="description" content="Path of Exile 2 1.0 campaign route and passive point tracker.">
+<meta name="theme-color" content="#101214">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<script>
+/* apply saved theme and text size before first paint */
+try{const s=JSON.parse(localStorage.getItem("poe2route")||"{}");if(s._theme==="light"||s._theme==="dark")document.documentElement.dataset.theme=s._theme;if(s._size)document.documentElement.style.setProperty("--z",s._size)}catch(e){}
+</script>
+<style>
+:root{color-scheme:light dark;--z:1;--bg:light-dark(#ffffff,#101214);--ink:light-dark(#17191c,#ebe6dc);--mute:light-dark(#555960,#a8a39a);--panel:light-dark(#f3f2ef,#181b1e);--line:light-dark(#d6d4ce,#2e3237);--red:light-dark(#b01e2e,#e8566a);--blue:light-dark(#1b6f96,#6cc0e2);--ember:light-dark(#9a4700,#eb9a55);--ok:light-dark(#2c7a3f,#72cc8a)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:var(--barh,140px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:calc(16px*var(--z))/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+a{color:var(--blue)}
+h1,h2,h3{font-family:Cinzel,Georgia,serif;line-height:1.08;letter-spacing:-.01em;text-wrap:balance;margin:0}
+h1{font-size:calc(clamp(30px,5vw,50px)*var(--z))}
+h2{font-size:calc(clamp(23px,3vw,32px)*var(--z));margin-bottom:6px}
+h3{font-size:1.125em}
+.skip{position:absolute;left:8px;top:-60px;background:var(--red);color:#fff;padding:8px 12px;border-radius:6px;z-index:20}
+.skip:focus{top:8px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.band{padding:clamp(22px,4vw,52px) max(4vw,14px)}
+.wrap{max-width:1240px;margin:0 auto}
+.lede{max-width:70ch;font-size:1.06em;margin:12px 0 0}
+.note{color:var(--mute);font-size:.875em}
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:end}
+.tot{display:grid;grid-template-columns:repeat(3,auto);gap:4px 22px;text-align:right}
+.tot b{display:block;font:700 calc(clamp(24px,3.4vw,36px)*var(--z))/1 Cinzel,serif;white-space:nowrap}
+.tot span{font-size:.8125em;color:var(--mute)}
+.tot .p b{color:var(--red)}
+.tot .s b{color:var(--blue)}
+.rail{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-top:22px}
+.st{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;text-decoration:none;color:inherit;display:flex;flex-direction:column;gap:8px}
+.st:hover{border-color:var(--red)}
+.st h3{font-size:1em}
+.st .lv{font-size:.8125em;color:var(--mute)}
+.pips{display:flex;flex-wrap:wrap;gap:6px}
+.pip{width:18px;height:18px;transform:rotate(45deg);border:2px solid var(--red);border-radius:3px}
+.pip.on{background:var(--red);box-shadow:0 0 10px color-mix(in srgb,var(--red) 60%,transparent)}
+.pip.q{border-style:dashed;border-color:var(--mute)}
+.tags{display:flex;flex-wrap:wrap;gap:4px}
+.tg{font-size:.8125em;border-radius:99px;padding:1px 8px;border:1px solid var(--line);white-space:nowrap}
+.tg.on{background:var(--blue);border-color:var(--blue);color:var(--bg)}
+.tg.q{border-style:dashed;color:var(--mute)}
+.unk{grid-column:span 2;background:repeating-linear-gradient(135deg,var(--panel) 0 8px,color-mix(in srgb,var(--panel) 80%,var(--line)) 8px 16px)}
+.bar{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.bar1{position:relative;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:8px max(4vw,14px);max-width:1240px;margin:0 auto}
+.nav{display:flex;gap:4px 14px;overflow-x:auto;scrollbar-width:none;flex:1 1 auto}
+.nav a{flex:none;text-decoration:none;font-weight:600;font-size:.94em;color:var(--ink);padding:6px 0}
+.mini{font-size:.875em;white-space:nowrap}
+.mini b{color:var(--red)}
+button{font:600 .94em "Source Sans 3",sans-serif;min-height:40px;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button.pri{background:var(--red);border-color:var(--red);color:#fff}
+.next{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;padding:0 max(4vw,14px) 8px;max-width:1240px;margin:0 auto;font-size:.94em}
+.next a{font-weight:700;color:var(--red);text-decoration:none}
+.next .t{color:var(--mute);flex:1 1 240px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.set{position:relative}
+.set>summary{list-style:none;cursor:pointer;min-height:40px;display:flex;align-items:center;padding:6px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font-weight:600;font-size:.94em}
+.set>summary::-webkit-details-marker{display:none}
+.menu{position:absolute;right:0;top:calc(100% + 6px);width:min(330px,calc(100vw - 28px));max-height:calc(100vh - 120px);overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;gap:12px;box-shadow:0 8px 24px rgba(0,0,0,.25);z-index:11}
+.menu .row{display:grid;gap:6px}
+.menu .row>span{font-size:.8125em;font-weight:700;color:var(--mute)}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{flex:1 1 auto}
+.menu textarea{width:100%;min-height:70px;font:14px/1.4 ui-monospace,monospace;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px}
+.msg{font-size:.8125em;color:var(--ok);min-height:1.2em}
+.chg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px;margin-top:16px}
+.c{border-left:4px solid var(--ember);background:var(--panel);padding:12px 14px;border-radius:0 8px 8px 0}
+.c h3{font:700 1em/1.3 "Source Sans 3",sans-serif;margin-bottom:4px}
+.c p{margin:0;font-size:.94em}
+.c .src{font-size:.8125em;color:var(--mute);margin-top:6px}
+.c.warn{border-left-color:var(--red)}
+.c.tv{border-left-color:var(--blue)}
+.act{border-top:1px solid var(--line)}
+.acthead{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:baseline;justify-content:space-between}
+.sum{display:flex;flex-wrap:wrap;gap:6px}
+.zones{margin-top:14px;display:grid;gap:8px}
+.z{display:grid;grid-template-columns:minmax(140px,210px) minmax(0,1fr);gap:4px 20px;padding:12px 0;border-bottom:1px solid var(--line)}
+.z:last-child{border-bottom:0}
+.zn{font-weight:700;font-size:1.06em;line-height:1.25}
+.zn small{display:block;font-weight:400;font-size:.8125em;color:var(--mute)}
+.tell{margin:0 0 6px;padding:6px 10px;border-radius:6px;background:color-mix(in srgb,var(--blue) 12%,var(--panel));font-size:.94em}
+.tell b{color:var(--blue)}
+ul.s{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+ul.s li{display:flex;gap:10px;align-items:flex-start;font-size:.97em}
+ul.s li .k{flex:none;width:24px;text-align:center;color:var(--mute);font-size:.8125em;padding-top:2px}
+ul.s li.opt{color:var(--mute)}
+li.rw label{display:flex;gap:10px;align-items:flex-start;cursor:pointer;width:100%;padding:2px 0}
+li.rw input,.zd input{flex:none;width:24px;height:24px;margin:0;accent-color:var(--red)}
+.zd input{accent-color:var(--ok)}
+.rv{font-weight:700;white-space:nowrap;color:var(--red)}
+.rv.sp{color:var(--blue)}
+.rv.ot{color:var(--ember)}
+li.rw.done .tx{text-decoration:line-through;text-decoration-color:var(--mute)}
+.v1{font-size:.75em;font-weight:700;color:var(--bg);background:var(--ember);border-radius:4px;padding:0 5px;margin-right:4px;white-space:nowrap}
+body.hideopt li.opt{display:none}
+.zd{display:flex;gap:8px;align-items:center;margin-top:8px;font-size:.875em;font-weight:600;color:var(--mute);cursor:pointer;min-height:40px}
+.z.cleared .zn{color:var(--mute)}
+.z.cleared .zd{color:var(--ok)}
+.z.cur{box-shadow:inset 4px 0 0 var(--red);padding-left:12px;background:color-mix(in srgb,var(--red) 7%,transparent)}
+body.play .z.cleared>div:nth-child(2){display:none}
+body.play .z.cleared{padding:4px 0}
+body.play .z.cleared .zd{margin-top:0;min-height:32px}
+body.play #changes,body.play #sources,body.play #travel,body.play .lede,body.play .hnote{display:none}
+body.play header.band{padding-block:14px}
+body.play h1{font-size:calc(26px*var(--z))}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:20px;margin-top:14px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.panel p,.panel li{font-size:.97em}
+.panel ul,.panel ol{padding-left:20px;margin:8px 0 0}
+.formula{font:700 1.125em/1.4 "Source Sans 3",sans-serif;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:10px 0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.94em}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n,th.n{text-align:right;white-space:nowrap}
+.srcs{columns:2 300px;font-size:.875em;padding-left:18px}
+.srcs li{break-inside:avoid;margin-bottom:4px}
+.keys{font-size:.8125em;color:var(--mute);margin:0}
+kbd{font:600 .9em ui-monospace,monospace;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:var(--panel)}
+@media(max-width:1000px){.rail{grid-template-columns:repeat(4,minmax(0,1fr))}.unk{grid-column:span 4}}
+@media(max-width:760px){.set{position:static}.menu{right:max(4vw,14px)}.rail{grid-template-columns:repeat(2,minmax(0,1fr))}.unk{grid-column:span 2}body.play .tags{display:none}.z{grid-template-columns:1fr}.zd{margin-top:2px}.nav{order:3;flex-basis:100%}.top{grid-template-columns:1fr}.tot{text-align:left;justify-content:start}}
+@media(max-width:480px){.mini{display:none}body.play .nav{display:none}.next{flex-wrap:nowrap}.next>span:first-child{flex:1 1 auto}.next .note{display:none}.next .pri{min-height:36px;padding:4px 10px;white-space:nowrap}.bar1{padding-block:6px}.next .t{display:none}table{font-size:13px}th,td{padding:6px 4px}.band{padding-inline:12px}}
+@media(prefers-reduced-motion:no-preference){.pip{transition:background .25s,box-shadow .25s}}
+</style>
+</head>
+<body>
+<a class="skip" href="#next">Skip to next zone</a>
+<header class="band" style="padding-bottom:18px">
+<div class="wrap">
+<div class="top">
+<div>
+<h1>Path of Exile 2 campaign route for 1.0</h1>
+<p class="lede">Acts 1 to 4 are unchanged in layout and rewards by the 1.0 notes, so the route below is the verified 0.5.5 route plus every 1.0 tweak. The Interludes are gone: <b>8 of the 24 quest passive points, 40 Spirit and 5% life</b> they held now sit somewhere in Acts 5 and 6, and nobody can confirm where until launch on December 11.</p>
+</div>
+<div class="tot" role="status" aria-live="polite">
+<div class="p"><b id="tp">0/24</b><span>quest passives</span></div>
+<div class="s"><b id="ts">0/100</b><span>Spirit</span></div>
+<div><b id="tr">0/30%</b><span>base resists</span></div>
+</div>
+</div>
+<div class="rail" id="rail"></div>
+<p class="note hnote" style="margin-top:10px">Each diamond is one quest passive point (books come in pairs). Tick rewards in the route and the rail fills. Ticking a zone's last reward, or its Cleared box, marks it done and scrolls you to the next zone. Play mode folds cleared zones and hides the reading sections. Dashed means expected in 1.0 but not yet located. Progress stays in this browser; use Settings to copy it to another device.</p>
+</div>
+</header>
+
+<nav class="bar" id="bar" aria-label="Guide">
+<div class="bar1">
+<div class="nav"><a href="#changes">1.0 changes</a><a href="#travel">Travel</a><a href="#act-1">Act 1</a><a href="#act-2">Act 2</a><a href="#act-3">Act 3</a><a href="#act-4">Act 4</a><a href="#act-5">Acts 5–6</a><a href="#audit">Check points</a></div>
+<span class="mini">Points <b id="mp">0/24</b></span>
+<button type="button" id="playbtn" aria-pressed="false">Play mode</button>
+<details class="set" id="set">
+<summary>Settings</summary>
+<div class="menu">
+<div class="row"><span>Theme</span><div class="seg" id="theme"><button type="button" data-v="auto">Auto</button><button type="button" data-v="light">Light</button><button type="button" data-v="dark">Dark</button></div></div>
+<div class="row"><span>Text size</span><div class="seg" id="size"><button type="button" data-v="0.9">Small</button><button type="button" data-v="1">Normal</button><button type="button" data-v="1.15">Large</button><button type="button" data-v="1.3">Huge</button></div></div>
+<div class="row"><span>While playing</span><div class="seg"><button type="button" id="optbtn" aria-pressed="false">Hide optional steps</button><button type="button" id="autobtn" aria-pressed="true">Auto-scroll on tick</button><button type="button" id="motbtn" aria-pressed="false">Reduce motion</button></div></div>
+<div class="row"><span>Progress</span><div class="seg"><button type="button" id="exp">Copy progress code</button><button type="button" id="reset">Reset ticks</button></div>
+<label for="imp" class="note">Paste a progress code from another device:</label>
+<textarea id="imp" spellcheck="false" placeholder="Paste code here"></textarea>
+<button type="button" id="impbtn">Load pasted code</button>
+<div class="msg" id="msg" role="status"></div></div>
+<p class="keys"><kbd>N</kbd> zone cleared · <kbd>P</kbd> play mode · <kbd>O</kbd> optional steps</p>
+</div>
+</details>
+</div>
+<div class="next" id="next" tabindex="-1" aria-live="polite"></div>
+</nav>
+
+<section class="band" id="changes">
+<div class="wrap">
+<h2>What 1.0 changes for your route</h2>
+<p class="lede">Checked line by line against the official 1.0.0 patch notes (posted December 7). Most campaign guides online were written for 0.3 to 0.5 and miss these.</p>
+<div class="chg" id="chg"></div>
+</div>
+</section>
+
+<section class="band act" id="travel">
+<div class="wrap">
+<h2>Moving fast: portals, waypoints, checkpoints</h2>
+<p class="lede">The route assumes you use all of these. None of them changed in 1.0 except the Shift login.</p>
+<div class="chg">
+<div class="c tv"><h3>Portal (its own key)</h3><p>Free and unlimited. It goes to the current act's town (or the last town you've reached). The cast takes 2 seconds and getting hit cancels it. You can't open one during a boss fight. Each area holds one portal, and a new one replaces the old. It disappears when you go back through it from town, when you log out, or when the area's instance expires.</p></div>
+<div class="c tv"><h3>Waypoints</h3><p>Walking near one unlocks it; you don't need to click it. Use one to travel to any unlocked waypoint, your town, your hideout or an ascendancy trial, using the buttons on the right of the world map. The world map (U) also lists each area's named bosses and quest spots.</p></div>
+<div class="c tv"><h3>Checkpoint teleport</h3><p>Click any checkpoint to jump to another checkpoint you've lit in the same area, or to that area's waypoint. This is how you "tag and backtrack": light the checkpoint at the boss, run on to find the exit, then teleport back. Checkpoints and waypoints also refill your flasks and charms.</p></div>
+<div class="c tv"><h3>Tag, don't clear</h3><p>When the route says to tag a waypoint, step through the entrance, let the waypoint light up, and leave. Later you arrive with a waypoint click instead of walking back. Act 1 (Grim Tangle, Red Vale, Freythorn, Farmlands) and Act 3 (Venom Crypts, the Drowned City branches) save the most this way.</p></div>
+<div class="c tv"><h3>Dying in the campaign</h3><p>No experience is lost before endgame (area level 65 and up). You revive at your last checkpoint or in town, but the area resets: monsters come back and items left on the ground are destroyed, apart from guaranteed boss drops. Pick up loot before a risky fight. In softcore you can also respawn at a checkpoint from the pause menu.</p></div>
+<div class="c tv"><h3>Instances and resets</h3><p>An area you leave stays as it was for about 8 to 15 minutes, so a portal back finds it unchanged. To get a fresh layout or fresh monsters (a relic hunt gone bad, a bad seed), Ctrl-click the area on the waypoint map and pick New instance.</p></div>
+<div class="c tv"><h3>Town and hideout</h3><p>From any waypoint, the Town button goes straight to the act's town. Type /hideout in town once Act 4 unlocks the Shoreline Hideout. <span class="v1">1.0</span>Hold Shift while picking your character to log in straight to town.</p></div>
+<div class="c tv"><h3>Stay at area level, not above</h3><p>Being above a monster's level cuts experience immediately. Being below it costs nothing up to 3 levels (character level 1–15), 4 (16–31), 5 (32–47) or 6 (48–63). Play at area level or a little under and keep moving.</p></div>
+</div>
+<div class="scroll" style="margin-top:16px;max-width:640px">
+<table>
+<thead><tr><th>You are</th><th class="n">XP at level 20</th><th class="n">XP at level 40</th></tr></thead>
+<tbody>
+<tr><td>At area level or up to the free range below it</td><td class="n">100%</td><td class="n">100%</td></tr>
+<tr><td>1 level above the area</td><td class="n">95%</td><td class="n">97%</td></tr>
+<tr><td>2 levels above</td><td class="n">77%</td><td class="n">86%</td></tr>
+<tr><td>3 levels above</td><td class="n">53%</td><td class="n">68%</td></tr>
+<tr><td>5 levels above</td><td class="n">22%</td><td class="n">35%</td></tr>
+</tbody>
+</table>
+<p class="note">Worked from the wiki's level-difference formula: ((L+5) / (L+5 + d<sup>2.5</sup>))<sup>1.3</sup>. Being too far below the area costs experience the same way once you're outside the free range.</p>
+</div>
+</div>
+</section>
+
+<main id="acts"></main>
+
+<section class="band act" id="act-5">
+<div class="wrap">
+<div class="acthead"><h2>Acts 5 and 6: Oriath</h2><span class="note">Not playable until December 11</span></div>
+<p class="lede">Only press and ExileCon visitors have played Act 5, and Act 6 has never been shown. There are no reward locations, zone orders or level ranges yet. Here is everything that is known, sorted by how much to trust it.</p>
+<div class="grid2">
+<div class="panel">
+<h3>Confirmed by GGG</h3>
+<ul>
+<li><b>Scale:</b> 24 areas across both acts, 18 unique bosses, 20+ named Champion Rares.</li>
+<li><b>Act 5 plot:</b> a giant chain blocks Oriath's harbour. You land on the far side, fight through the city and lower the chain from inside so Wraeclast's armies can attack.</li>
+<li><b>Act 5 districts shown on stage:</b> the Twisted Slums, the Rich Estates, the Temple District and the Grand Arena, plus the sewers.</li>
+<li><b>Bosses described at the reveal:</b> a giant Rat King in the sewers, corrupted Twilight Order priests and a Blight encounter. Optional rares include a hidden worshipper of Sin and an artist obsessed with Dominus.</li>
+<li><b>Shape:</b> Act 5 is physically huge; Act 6 is smaller, a rush to the end with lots of bosses. Together they are slightly longer than the old Interludes (Jonathan Rogers, ExileCon).</li>
+<li><b>Pace:</b> first time through will be slow; repeat runs should match old Interlude length. GGG expects to add more wayfinders after launch.</li>
+</ul>
+</div>
+<div class="panel">
+<h3>Reported, not confirmed</h3>
+<ul>
+<li><b>Interlude content goes everywhere, not only Acts 5–6.</b> A journalist who interviewed GGG says it will be "spread out through the game in locations and places that make sense". So a missing book or the +40 Spirit could turn up in Acts 1–4. Read new quest text there too.</li>
+<li><b>Names from the press kit images</b>, read by a fan site and not sorted into areas or bosses: Oriath Harbour, Slums, Fallen Estates, Estate of the High Templar, Gardens of Cecilia, Eternal Pantheon, Plaza of Patrons, Cisterns, Hallowed Tombs, Cradle of the Nine, The Hideaway, Vermin King, Profane Colossus, Siro, Odyg, Phanos, Paulius, Ursea.</li>
+<li><b>Thrax:</b> one fan site describes a cyclops boss of that name in the Grand Arena, shown in a creator stream.</li>
+<li><b>Level:</b> one site says Acts 5–6 cover up to about level 65. That would be higher than the old Interludes (about 58) but is unsourced.</li>
+<li><b>Ignore:</b> pages naming an Act 5 town, quest list or final boss from "leaked beta data". They come from gold-selling sites and don't match GGG's reveal.</li>
+</ul>
+</div>
+</div>
+<p class="lede">The rules below still hold when you play it blind.</p>
+<div class="grid2">
+<div class="panel">
+<h3>Rewards that have to be in here somewhere</h3>
+<ul>
+<li><b>4 books = 8 quest passive points.</b> In early access these were Oswin, Akthi and Anundr, the Abominable Yeti, and the "finish all Interludes" turn-in.</li>
+<li><b>+40 Spirit</b> (was Lythara in Kriar Village). Without it you finish at 60 Spirit, not 100.</li>
+<li><b>+5% maximum life</b> (was the Molten Shrine in Khari Crossing).</li>
+<li>Gone for good: the Seven Pillars boon in Qimah. GGG removed it from existing characters too.</li>
+<li>Not stated: whether the free unique (Elder Madox) and the Two Wishes jewellery came along.</li>
+</ul>
+<p class="note">GGG's wording is only "content from the interludes has been moved elsewhere in the game". Treat the three lines above as expected, not promised.</p>
+</div>
+<div class="panel">
+<h3>How to not miss them blind</h3>
+<ol>
+<li>Kill every named unique boss you see. In Acts 1 to 4, 5 of the 8 point rewards follow a boss kill; the other 3 are items you carry back or use (Una's Lute, the Final Letter, the Sacrificial Heart).</li>
+<li>Read the quest tracker after every boss. A book or "Book of Specialisation" is a quest item that has to be used or handed in.</li>
+<li>Talk to every NPC in each new town. Many books are handed over by an NPC (Una, Shambrin, Tujen, and Hilda and the Hooded One in the old Interludes), not dropped.</li>
+<li>At the end of Act 5 and again at Act 6, run the point check below. If it is short by 2, you skipped a book in that act.</li>
+<li>Before your first map, confirm 24 quest points and 100 Spirit. Both are permanent and cheap to fetch now, expensive later.</li>
+</ol>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band act" id="audit">
+<div class="wrap">
+<h2>Check your points at the end of each act</h2>
+<div class="grid2">
+<div class="panel">
+<p>Quest books grant <b>Weapon Set Passive Skill Points</b>, two at a time. You can spend them on either weapon set or as normal points, so the simplest check is the total.</p>
+<div class="formula">Total points = (character level − 1) + quest points</div>
+<p>Open the tree, add allocated points to unspent ones, and compare. PoE 2 doesn't list quest points the way PoE 1's <code>/passives</code> did, so this is the check.</p>
+</div>
+<div class="panel scroll">
+<table>
+<thead><tr><th>After</th><th class="n">Typical level</th><th class="n">Quest points</th><th class="n">Expected total</th><th class="n">Spirit</th></tr></thead>
+<tbody>
+<tr><td>Act 1</td><td class="n">14</td><td class="n">4</td><td class="n">17</td><td class="n">30</td></tr>
+<tr><td>Act 2</td><td class="n">29</td><td class="n">8</td><td class="n">36</td><td class="n">30</td></tr>
+<tr><td>Act 3</td><td class="n">42</td><td class="n">12</td><td class="n">53</td><td class="n">60</td></tr>
+<tr><td>Act 4</td><td class="n">52</td><td class="n">16</td><td class="n">67</td><td class="n">60</td></tr>
+<tr><td>Act 6 (expected)</td><td class="n">about 60</td><td class="n">24</td><td class="n">level + 23</td><td class="n">100</td></tr>
+</tbody>
+</table>
+<p class="note">Levels come from the 0.5.5 route. 1.0 raises campaign experience, so expect to be a little higher; the quest-point column is what matters.</p>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band act" id="sources">
+<div class="wrap">
+<h2>Sources and confidence</h2>
+<p class="lede">Rewards for Acts 1 to 4 agree across the PoE2 wiki, a 0.5.5-verified route and Mobalytics' 0.5 checklist; where they disagree it is flagged in the route. Layout tells are community observations: reliable but not guaranteed every seed.</p>
+<ul class="srcs">
+<li><a href="https://pathofexile2.com/community/post/683">Official 1.0.0 patch notes (GGG)</a></li>
+<li><a href="https://pathofexile2.com/fullrelease">Official full release page (GGG)</a></li>
+<li><a href="https://www.poe2wiki.net/wiki/List_of_quest_rewards">PoE2 wiki: list of quest rewards</a></li>
+<li><a href="https://www.poe2wiki.net/wiki/Quest_item">PoE2 wiki: quest items and permanent bonuses</a></li>
+<li><a href="https://www.poe2wiki.net/wiki/Trial_of_the_Sekhemas">PoE2 wiki: Trial of the Sekhemas</a></li>
+<li><a href="https://www.poe2wiki.net/wiki/Portal">PoE2 wiki: portal, checkpoint, waypoint, area and death pages</a></li>
+<li><a href="https://www.poe2wiki.net/wiki/Experience">PoE2 wiki: experience level adjustment</a></li>
+<li><a href="https://gamerant.com/path-of-exile-2-how-to-reset-instances-poe2/">Game Rant: resetting instances</a></li>
+<li><a href="https://www.poe2wiki.net/wiki/Passive_skill">PoE2 wiki: passive skill points (24 from quests)</a></li>
+<li><a href="https://domistae.github.io/poe2-leveling/poe2_leveling_guide.html">POE2 Codex leveling guide, verified for 0.5.5</a></li>
+<li><a href="https://nicolasbagatello.github.io/poe2-helper/">PoE2 Campaign Zone Guide (layout data, 0.3/0.4)</a></li>
+<li><a href="https://mobalytics.gg/poe-2/guides/0-5-campaign-checklist-stats-rewards-skillpoints-and-more">Mobalytics 0.5 campaign checklist</a></li>
+<li><a href="https://expcarry.com/poe-2-acts-5-6-guide-1-0">Pre-release Acts 5–6 overview (unverified by design)</a></li>
+<li><a href="https://www.sportskeeda.com/mmo/there-s-lot-going-on-path-exile-2-director-lead-designer-talk-6-act-campaign-length-beginner-woes-exclusive">Sportskeeda: Rogers and Roberts on Act 5–6 length (ExileCon)</a></li>
+<li><a href="https://terminalgamer.com/2026/12/06/path-of-exile-world-tour-26-sitting-down-with-jonathan-rogers/">Terminal Gamer: Rogers on Acts 5–6 and wayfinders</a></li>
+<li><a href="https://outputlag.com/news/path-of-exile-2-1-0-completes-the-campaign-with-acts-5-and-6-launching-december-11/">OutputLag: Act 5 reveal details</a></li>
+<li><a href="https://poe2.evergamer.com/exilecon-2026">Evergamer: ExileCon demo notes</a></li>
+<li><a href="https://nextlevelguides.app/path-of-exile-2/acts-5-and-6/">NextLevelGuides: press kit names</a></li>
+</ul>
+<p class="note">Compiled December 9, 2026, two days before launch, and checked twice against the official notes and the wiki the same day. Fan-made; Path of Exile 2 is by Grinding Gear Games.</p>
+</div>
+</section>
+
+<script>
+{
+const CH=[
+{t:"Interludes are deleted",p:"No Ogham, Khari or Mount Kriar side trips before maps. Their rewards were moved into the game somewhere, reportedly spread across all acts; budget for 8 more passive points, 40 Spirit and 5% life, most likely in Acts 5 and 6.",s:"Patch notes: The Complete Six-Act Campaign, Quest Changes",w:1},
+{t:"Seven Pillars boon removed",p:"The Qimah pick (resists, movement speed, attributes and so on) no longer exists, and was stripped from old characters. Plan resists without its +5%.",s:"Patch notes: Player Changes",w:1},
+{t:"Act 1: skip a town trip",p:"After freeing the Hooded One at the Tree of Souls you can summon Una straight into the Grim Tangle. Old routes tell you to go back to Clearfell first.",s:"Patch notes: General Changes"},
+{t:"Act 1: talk to Renly after the Cemetery",p:"Finding the Forge (Smithing Tools, Salvage Bench) now starts from Renly once the Hooded One is healed in town, not from the Tree of Souls. Talk to him on that visit before heading to Ogham Village.",s:"Patch notes: Quest Changes"},
+{t:"Trust the world map arrows",p:"GGG fixed several world-map connections that didn't match the real layouts. Where the map shows an exit direction, follow it.",s:"Patch notes: Bug Fixes, Campaign"},
+{t:"More campaign experience",p:"XP was raised to stop players falling behind monster level. Farm stops like the Azak Bog fire shrine matter less; still stay within about 3 levels of the area.",s:"Patch notes: Player Changes"},
+{t:"Free Spirit gem at first ascendancy",p:"Rattlecage, the first-floor boss of the Trial of the Sekhemas, now drops an Uncut Spirit Gem the first time. Plan a second Spirit skill for level 28. Damage to Ward now also costs Honour.",s:"Patch notes: Monster Changes, Player Changes"},
+{t:"Beetlebite moved to Act 2",p:"No longer from the King in the Mists. Now Threaded Shoes, level 16, 15–20% movement speed. The notes only say it drops in Act 2.",s:"Patch notes: Reworked Unique Items"},
+{t:"Re-cut gems at the Hooded One",p:"Pay gold to turn a skill or support gem back into an uncut gem of the same level. Swap leveling skills freely instead of hoarding uncut gems.",s:"Patch notes: Skill Changes"},
+{t:"Up to 6 charm slots",p:"The cap went from 3 to 6. The Act 2 relic altar slot still counts. Belt implicits now give +1–2 slots (down from +1–3); the rest has to come from Pragmatism (+1–3) or a Rune of Liberation in a weapon (+1).",s:"Patch notes: Player Changes, Item Changes"},
+{t:"Flask nodes are worth points now",p:"Life flask recovery nodes roughly doubled (10% to 20%), mana flask recovery and charge nodes about 2.5×. Good leveling picks if bosses drain your flasks.",s:"Patch notes: Passive Skill Tree Changes"},
+{t:"Old leveling trees are stale",p:"The passive tree got hundreds of new stats and every jewel socket moved into clusters. Don't follow a 0.5 tree or PoB link; existing characters got a free refund.",s:"Patch notes: Passive Skill Tree Changes; full release page",w:1},
+{t:"League caches slow the route",p:"In Conquerors of Wraeclast every campaign area has small guarded supply caches for Varric (spelled Varek on the release page), plus 70+ league points of interest and 20+ missions across the campaign. Grab the ones on your path; skip the rest on a fast run.",s:"Patch notes: Conquerors of Wraeclast League"}
+];
+const R=(id,kind,v,label)=>({id,kind,v,label});
+// steps: [type,text,reward?] r=required, o=optional, v=1.0 note, w=reward
+const A=[
+{n:1,name:"Act 1: Ogham",lv:"1–14",z:[
+["Riverbank","1",null,[["r","Kill The Bloated Miller; Clearfell Encampment is behind him."]]],
+["Clearfell","2–3","Beira is always north or north-east of the waypoint. The Mysterious Campsite spawns left or right of the start.",[["w","Kill Beira of the Rotten Pack",R("a1beira","res",10,"+10% cold res")],["o","Mysterious Campsite: Abandoned Stash, uncut skill gem."],["o","Mud Burrow and The Devourer: whole zone is optional."],["r","Bridge by the Mud Burrow waypoint leads to The Grelwood."]]],
+["The Grelwood","3–5","Glowing roots all run to the Tree of Souls (central waypoint). Follow the river upstream to the Red Vale entrance, usually in the Brambleghast's quadrant.",[["r","Tag the waypoint, then step into the Grim Tangle and Red Vale to take their waypoints."],["o","Aregane's hut cauldron: medium life and mana flasks plus a support gem. Frost bomb makes her easy."],["o","The Brambleghast: uncut skill gem."]]],
+["The Red Vale","5–6","Run a loop: the three Obelisks of Rust sit around the edge. The Rust King spawns at the last one.",[["r","Loot a Runed Girdle at each obelisk, kill The Rust King."],["o","Weapon racks give tier 2 martial weapon bases."],["r","Town: Renly gives Runed Spikes. Grelwood: activate 3 Runic Seals and free the Hooded One."],["v","Summon Una directly in the Grim Tangle; no town trip needed."]]],
+["The Grim Tangle","6","Head opposite the entrance where the zone opens up. Mushroom clusters lead to the Druid; a trail of caskets leads to the Cemetery.",[["o","Ervig, the Rotted Druid: support gem."]]],
+["Cemetery of the Eternals","6–9","Hug one wall. One tomb shares a wall with Lachlann's arena more often than not.",[["r","Mausoleum of the Praetor: Draven's arena is in the quadrant opposite your entrance; look for the ribbed edge."],["r","Tomb of the Consort: Asinia is along the top. Checkpoint back, open the gate, kill Lachlann."],["o","Sarcophagus by the checkpoint: 50/50 Iron or Lazuli ring."],["v","In town after the Hooded One revives, talk to Renly to start Finding the Forge."]]],
+["Hunting Grounds","10","Follow the edges, not the middle; points of interest sit in the corners. Crows pecking livestock leave blood trails straight to The Crowbell. A signpost points to the Farmlands.",[["w","Kill The Crowbell (Book of Specialisation)",R("a1crow","pts",2,"+2 points")],["o","Small ritual: completing it sends a locust trail to the Freythorn entrance."],["r","Tag Freythorn and Ogham Farmlands waypoints."]]],
+["Freythorn","11–12","Smoke tendrils from the big central altar reach out to each of the three small altars.",[["w","Light 3 altars, then kill The King in the Mists at the big one",R("a1king","spirit",30,"+30 Spirit")],["o","Ominous altars: cleanse them, then claim a charm from Finn."]]],
+["Ogham Farmlands","12","The exit is always on the wall opposite the entrance. Una's Lute Box is in a house near the middle, behind a hut and cart.",[["w","Take Una's Lute and hand it to Una in town",R("a1lute","pts",2,"+2 points")],["o","Rare dogs in the crop circle: skill gem."]]],
+["Ogham Village","12–13","Stay on the cobbled road; it runs to the smithing house. For the Executioner, hug the right wall north.",[["w","Smithing Tools in the smithing house (first character each league)",R("a1forge","unlock",0,"Salvage Bench")],["r","Kill The Executioner, pull the lever upstairs, talk to Leitis."]]],
+["The Manor Ramparts","13","U-shaped. Go the opposite way from the waypoint.",[["o","The Gallows: rope on the hanging man, support gem."]]],
+["Ogham Manor","13–14","First floor: north-east, over the bridge, north. Each floor below runs the opposite way to the one above.",[["w","Kill Candlemass, the Living Rite (first floor)",R("a1candle","life",20,"+20 life")],["r","Third floor: bridge to the elevator, kill Count Geonor. Talk to the Hooded One."]]]
+]},
+{n:2,name:"Act 2: Vastiri",lv:"14–29",z:[
+["Vastiri Outskirts","14–15","Follow the inside wall the way the zone leans (a Z shape) to a narrow canyon with Rathbreaker.",[["r","Kill Rathbreaker, talk to Zarka, enter the Ardura Caravan."]]],
+["Mawdun Quarry","15","S or Z shape: hug a wall and follow the bridges and checkpoints.",[["o","Faridun War Cache near a checkpoint: Artificer's Orb."]]],
+["Mawdun Mine","16","Fixed diamond. You start at the bottom; keep heading north. At rail junctions take the turnout that connects.",[["r","Kill Rudja, free Risu, back to the caravan."]]],
+["Traitor's Passage","17","One guaranteed fork. The branch hung with Maraketh parchment goes to Balbala; the other is the exit.",[["o","Balbala: most players skip and take the Deshar vultures' level 28 Barya instead."],["o","Bell chest in a dead end with a checkpoint."]]],
+["The Halani Gates","18","Fixed, narrow layout: keep going away from the entrance across the bridges.",[["r","Summon Asala to open the gates; kill Jamanra. If Asala lags, reset at a checkpoint."],["r","Tag the Trial of the Sekhemas waypoint; run it at level 28."]]],
+["Mastodon Badlands","19–20","Do this before Keth so Kabala drops a level 7 gem. Hug a wall to the Bone Pits. Cracks in the ground lead to the Lightless Passage.",[["o","Shrine of Bones near a checkpoint: support gem."]]],
+["The Bone Pits","20–21","Boss room is almost in a straight line from the entrance, past the bone arch.",[["r","Kill Iktab and Ekbab for the Mastodon Tusks. Hyenas (tall ones most) drop the Sun Clan Relic."]]],
+["Keth","22","Run the outer edges. The Venom Pit is near the middle; the exit is bottom-right after the big bridge.",[["w","Kill Kabala, Constrictor Queen",R("a2kabala","pts",2,"+2 points")],["r","Snakes drop the Kabala Clan Relic (can also drop in the Lost City)."]]],
+["The Lost City","23","Two big rectangles joined by a V-shaped bridge. Exit is in a corner of the second one.",[["o","The Galleria (Ninth Treasure of Keth): jewel. Golden Tomb: spirit gem."]]],
+["Buried Shrines","23","Two rectangles joined by bridges. The crown-shaped boss tile is the most northern or eastern point.",[["o","Elemental offering: resist ring. Take fire for the next boss."],["r","Heart of Keth: descend to Azarian, then ignite the Essence of Water."]]],
+["Valley of the Titans","25","Each giant buried titan head marks a short canyon with a seal at its end; the layout reads at a glance.",[["r","Activate 3 Ancient Seals around the edge."],["w","Relic altar on a side path: place both relics",R("a2relic","charm",1,"+1 charm slot")],["o","Choice is 30% charm charges or 30% charm duration; you can change it later at the altar."]]],
+["The Titan Grotto","25–26","Cross to the far side of the rectangle; a long staircase bridge leads to Zalmarath.",[["r","Kill Zalmarath, take the Flame Ruby. Sound the horn on the caravan, travel to Deshar."]]],
+["Deshar","26–27","The Final Letter is on the fallen Dekhara at the base of the big tower. The exit is at the far edge of the second area.",[["w","Take the Final Letter to Shambrin",R("a2letter","pts",2,"+2 points")],["o","Two rare vultures: level 28 Djinn Barya for the trial."]]],
+["Path of Mourning","27","Go to the far side; the world-map arrow is reliable here.",[["o","Hushed Urn: four rares and a support gem."]]],
+["The Spires of Deshar","27","Tor Gul is in a straight line opposite the entrance.",[["w","Touch the Sisters of Garukhan shrine",R("a2sisters","res",10,"+10% lightning res")],["r","Kill Tor Gul (cap lightning res first if you can)."]]],
+["Trial of the Sekhemas","28","Pick the level 28 Barya at the entrance, not the level 22 one. Room priority: Ritual, Chalice, Hourglass, Gauntlet.",[["w","Finish the trial",R("a2asc","asc",2,"Ascendancy 1–2")],["v","First Rattlecage kill drops an Uncut Spirit Gem. Hitting Ward now costs Honour."]]],
+["The Dreadnought","28–29","The Vanguard zone was removed in 0.5; Jamanra is right in the Dreadnought.",[["r","Kill Jamanra, the Abomination. Talk to the Hooded One and Asala."]]]
+]},
+{n:3,name:"Act 3: Vaal jungle",lv:"30–42",z:[
+["Sandswept Marsh","30","The exit to the Ziggurat Encampment is on the far wall; run along it. The Orok campfire is near it.",[["o","Orok campfire basket: Lesser Jeweller's Orb. Hanging tree corpse: ring and gem."]]],
+["Jungle Ruins","30–31","Talk to the explorers at camps; they mark the next area on your minimap. Silverfist is usually in the top third.",[["w","Kill Mighty Silverfist (dodge sideways, not back)",R("a3silver","pts",2,"+2 points")],["o","Jungle Grave: Servi gives a rare belt. Troubled Camp: rare gloves."],["r","Tag the Venom Crypts waypoint."]]],
+["The Venom Crypts","area 35","Short zone, but the level jump is real. Find the corpse in the Den of the Serpent Priestess.",[["w","Give the Corpse-snake Venom to Servi (permanent choice)",R("a3servi","choice",0,"Servi's choice")],["o","Stun threshold +25% is the usual pick; ailment threshold +30% or mana regen +25% are the others. Cannot be changed."]]],
+["Infested Barrens","31–32","Reached from the Jungle Ruins since 0.5. Run the outer edge.",[["r","Find Alva, take the waypoint near her."],["o","Troubled Camp: rare boots."]]],
+["Chimeral Wetlands","32–33","Hug the outer wall. Xyclucian's arena and the Machinarium entrance face west; the Temple of Chaos faces north.",[["r","Tag the Temple of Chaos, kill Xyclucian for the Inscribed Ultimatum."],["o","Ravaged Camp: guaranteed rare armour."]]],
+["Trial of Chaos","33+","Pick mods you can handle; avoid lightning ones if your lightning res is low.",[["w","Finish the trial",R("a3asc","asc",2,"Ascendancy 3–4")]]],
+["Jiquani's Machinarium","33","A squared U with the generators at the tips. Small Soul Cores make a jingle. Blackjaw is on the far left or right.",[["w","Kill Blackjaw, use the Flame Core",R("a3blackjaw","res",10,"+10% fire res")],["r","One core opens the Sanctum; spares open treasure doors."]]],
+["Jiquani's Sanctum","33–34","Two mirrored halves; a generator sits at the back of each.",[["r","Power both generators, kill Zicoatl, take the Large Soul Core."],["r","Use it at the Stone Altar in the Jungle Ruins to raise the Matlan Waterways."]]],
+["The Matlan Waterways","35","Linear. Levers are walk-over pads now and the end is pre-drained.",[["o","Narag's hut: rare weapon."]]],
+["The Azak Bog","33–34","Side entrance off the Waterways since 0.5. Ignagduk is always in the top-right quadrant.",[["w","Kill Ignagduk and use the skull",R("a3bog","spirit",30,"+30 Spirit")],["o","Flameskin ritual near the fire shrine: fire res and rarity. 1.0 XP makes the old farm here less needed."]]],
+["The Drowned City","35–36","Fixed layout, identical to Utzaal: two blocks joined by an ambush chokepoint after a bridge.",[["r","Tag the Molten Vault and Apex of Filth waypoints."]]],
+["The Molten Vault","36","Linear. Mektul has a roughly 4-minute flood timer.",[["w","Kill Mektul, give the hammer to Oswald (first character each league)",R("a3reforge","unlock",0,"Reforging Bench")]]],
+["Apex of Filth","36–37","A spiral, clockwise or counter. The Queen sits on the top wall after a full lap.",[["r","Kill the Queen of Filth (stay close to her), take the Temple Door Idol."],["o","Three mushrooms in the cauldron: quality flasks."]]],
+["Temple of Kopec","37","Every floor is a triangle with the stairs in a corner. Check the far corner first. Stay in shade.",[["r","Kill Ketzuli upstairs, then take the Gateway to the past."]]],
+["Utzaal","38–39","Same layout as the Drowned City. Follow the paved road to Viper Napuatzi.",[["r","Kill Viper Napuatzi. Vaal Goliaths (canister on the shoulder) drop the Sacrificial Heart."]]],
+["Aggorat","39–40","Follow the town crier's chanting. The sacrifice altar is top-right after the big plaza; the Black Chambers are top-left.",[["w","Place the Sacrificial Heart on the altar and stab it",R("a3heart","pts",2,"+2 points")]]],
+["The Black Chambers","40–42","Three sections joined by bridges. Doryani is on the far side along the centre line.",[["r","Kill Doryani, talk to him twice, then Alva and the Hooded One."]]]
+]},
+{n:4,name:"Act 4: Karui isles",lv:"42–52",z:[
+["Kingsmarch","42","Weapon fragments and Matiki are shuffled across the four islands each league; town dialogue tells you which island.",[["r","Talk to Doryani, Alva, Tujen and Farrow (starts the Runeseeker quest), then Makoru to sail."]]],
+["Whakapanu Island","42–43","Singing Caverns entrance is usually at the far end. The shark fight starts when you walk to the water through a gap in the rocks.",[["r","Petrified Pirate on the coast: Torn Map 1 of 4."],["w","Kill the Great White One, give the Shark Fin to Kaimana",R("a4shark","choice",0,"Defence blessing")],["o","Permanent choice: Kaom's Lesson (30% armour, evasion and ES) or Rakiata's Lesson (armour-to-elemental, deflection, faster ES recharge). Also an uncut gem."],["r","Singing Caverns: Diamora is on the opposite side of the square."]]],
+["Shoreline Hideout","","Talk to Ange in Kingsmarch.",[["r","Clear it for your hideout and trading."]]],
+["Shrike Island","43–44","Completely linear: the long winding road ends at the boss.",[["r","Corpse Nest: Torn Map 2 of 4. Kill the Scourge of the Skies."]]],
+["Abandoned Prison","44","Follow the wall on the ship's side and take the first prison gate.",[["w","Chapel Key from mobs; clear the chapel at the Goddess of Justice",R("a4goddess","choice",0,"Flask blessing")],["o","Choice: 30% life or mana flask recovery. You can change it later."],["r","Solitary Confinement: hug the wall the waves crash into. Kill The Prisoner."]]],
+["Isle of Kin","45","Head away from the dock; the Volcanic Warrens are on the far wall.",[["r","Flayed Sailor near the shore: Torn Map 3 of 4."],["o","The Blind Beast now gives a Greater Rune, not points. Guides from before 0.5 still list it."],["o","Mimok in the Beast Pen: tier 4 support gem."],["r","Volcanic Warrens: Krutog is on the far side. Magma Twins: kill lightning first for a ruby ring."]]],
+["Eye of Hinekora","46–47","A snaking funnel. One branch goes to the Silent Hall, the other to the Halls of the Dead.",[["r","Talk to Matiki at the well; finish the three tests."],["w","Pay respects at the Silent Hall, talk to Navali",R("a4mana","mana",5,"+5% max mana")],["o","Chest behind the waterfall: spirit gem."]]],
+["Halls of the Dead","47","The three totem tests sit at the corners of a rectangle.",[["w","Tawhoa: +5% lightning res or +5 Dex",R("a4t1","tat",5,"Tattoo 1")],["w","Tasalio: +5% cold res or +5 Int",R("a4t2","tat",5,"Tattoo 2")],["w","Ngamahu: +5% fire res or +5 Str",R("a4t3","tat",5,"Tattoo 3")],["r","Kill Yama the White, go through to the Trial of the Ancestors."]]],
+["Trial of the Ancestors","47–48","Short.",[["w","Talk to Navali and Hinekora (Tattoo of Hinekora)",R("a4hine","pts",2,"+2 points")]]],
+["Kedge Bay","47–48","Follow the path to the far side.",[["r","Dead Man's Chest or Smuggler's Stash: Torn Map 4 of 4."]]],
+["Journey's End","48–49","Go to the side furthest from where you came in.",[["r","Kill Captain Hartlin, loot the Verisium, talk to Freya. Get Verisium Spikes from Dannig."],["w","Impale the totems, kill Omniphobia, finish Dark Mists with Tujen (Mist-shrouded Tome)",R("a4omni","pts",2,"+2 points")]]],
+["Plunder's Point","","Opens only after all four Torn Maps are handed in.",[["w","Give the maps to Makoru, reach the Deserted Post, summon Farrow",R("a4anvil","unlock",0,"Verisium Anvil")]]],
+["Arastas","49–50","Hug the top (Coastal Ridge) wall for the bells, then come back to the central path for Torvian.",[["o","Evening bell: 3 Exalted Orbs. Morning bell: 3 Regal Orbs."],["r","Follow Lorandis, break the shield, kill Torvian. Excavation: two blocks and a square; hug a wall to Benedictus."]]],
+["Ngakanu and Heart of the Tribe","51–52","Leave the big building and follow the boundary. In the Heart, go north; Tavakai is opposite the nearest checkpoint.",[["r","Kill Tavakai, talk to the Hooded One. Acts 5 and 6 follow from Kingsmarch."]]]
+]}
+];
+const KEY="poe2route";
+let st={};try{st=JSON.parse(localStorage.getItem(KEY)||"{}")||{}}catch(e){st={}}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const $=id=>document.getElementById(id);
+const all=[],ZN=[];
+$("chg").innerHTML=CH.map(c=>`<div class="c${c.w?" warn":""}"><h3>${c.t}</h3><p>${c.p}</p><div class="src">${c.s}</div></div>`).join("");
+$("acts").innerHTML=A.map(a=>{
+const zs=a.z.map(([nm,lv,tell,steps],zi)=>{
+const zid=`z${a.n}-${zi}`;ZN.push({id:zid,nm,act:a.n,tell});
+const li=steps.map(([t,tx,rw])=>{
+if(t==="w"){all.push({...rw,act:a.n});const cls=rw.kind==="pts"?"":(rw.kind==="spirit"?"sp":"ot");return `<li class="rw" data-id="${rw.id}"><label><input type="checkbox" id="c-${rw.id}"><span class="tx">${tx} <span class="rv ${cls}">${rw.label}</span></span></label></li>`}
+if(t==="v")return `<li><span class="k"></span><span><span class="v1">1.0</span>${tx}</span></li>`;
+return `<li class="${t==="o"?"opt":""}"><span class="k" aria-hidden="true">${t==="o"?"opt":"›"}</span><span>${t==="o"?'<span class="sr">Optional: </span>':""}${tx}</span></li>`}).join("");
+return `<div class="z" id="${zid}"><div class="zn">${nm}${lv?`<small>Level ${lv}</small>`:""}<label class="zd"><input type="checkbox" data-zone="${zid}" aria-label="${nm} cleared"> Cleared</label></div><div>${tell?`<p class="tell"><b>Tell:</b> ${tell}</p>`:""}<ul class="s">${li}</ul></div></div>`}).join("");
+return `<section class="band act" id="act-${a.n}" aria-labelledby="h-${a.n}"><div class="wrap"><div class="acthead"><h2 id="h-${a.n}">${a.name}</h2><div class="sum" id="sum-${a.n}"></div></div><div class="zones">${zs}</div></div></section>`}).join("");
+const fitBar=()=>document.documentElement.style.setProperty("--barh",($("bar").offsetHeight+12)+"px");
+const curZone=()=>{const zc=st._z||{};let last=-1;ZN.forEach((z,i)=>{if(zc[z.id])last=i});return ZN.slice(last+1).find(z=>!zc[z.id])||ZN.find(z=>!zc[z.id])||null};
+const draw=()=>{
+const got=all.filter(r=>st[r.id]);
+const sum=k=>got.filter(r=>r.kind===k).reduce((s,r)=>s+r.v,0);
+const p=sum("pts");
+$("tp").textContent=p+"/24";$("mp").textContent=p+"/24";
+$("ts").textContent=sum("spirit")+"/100";$("tr").textContent=sum("res")+"/30%";
+$("rail").innerHTML=A.map(a=>{
+const rw=all.filter(r=>r.act===a.n);
+const pts=rw.filter(r=>r.kind==="pts");
+const pips=pts.flatMap(r=>[st[r.id],st[r.id]]).map(on=>`<span class="pip${on?" on":""}"></span>`).join("");
+const got2=pts.filter(r=>st[r.id]).length*2;
+const tags=rw.filter(r=>r.kind!=="pts"&&r.kind!=="tat").map(r=>`<span class="tg${st[r.id]?" on":""}">${r.label}</span>`).join("");
+return `<a class="st" href="#act-${a.n}" aria-label="Act ${a.n}: ${got2} of ${pts.length*2} points"><h3>Act ${a.n}</h3><span class="lv">Level ${a.lv} · ${pts.length*2} points</span><div class="pips" aria-hidden="true">${pips}</div><div class="tags">${tags}</div></a>`}).join("")+
+`<a class="st unk" href="#act-5"><h3>Acts 5–6</h3><span class="lv">Locations unconfirmed until Dec 11</span><div class="pips" aria-hidden="true">${'<span class="pip q"></span>'.repeat(8)}</div><div class="tags"><span class="tg q">+40 Spirit</span><span class="tg q">+5% life</span></div></a>`;
+for(const a of A){const rw=all.filter(r=>r.act===a.n);const d=rw.filter(r=>st[r.id]).length;$("sum-"+a.n).innerHTML=`<span class="tg${d===rw.length?" on":""}">${d}/${rw.length} rewards ticked</span>`}
+for(const r of all){const el=$("c-"+r.id);el.checked=!!st[r.id];el.closest("li").classList.toggle("done",!!st[r.id])}
+const zc=st._z||{};const nx=curZone();
+for(const z of ZN){const el=$(z.id);const on=!!zc[z.id];el.classList.toggle("cleared",on);el.querySelector("[data-zone]").checked=on;el.classList.toggle("cur",nx===z)}
+if(nx){const left=all.filter(r=>r.act===nx.act&&!st[r.id]).length;$("next").innerHTML=`<span>Next: <a href="#${nx.id}">${nx.nm}</a> <span class="note">Act ${nx.act} · ${ZN.filter(z=>zc[z.id]).length}/${ZN.length} zones · ${left} rewards left</span></span><span class="t">${nx.tell||""}</span><button type="button" class="pri" id="clr">Zone cleared</button>`}
+else $("next").innerHTML=`<span>Acts 1–4 cleared. <a href="#act-5">On to Oriath</a>, and run the <a href="#audit">points check</a>.</span>`;
+fitBar();
+};
+if(window.ResizeObserver)new ResizeObserver(fitBar).observe($("bar"));
+const smooth=()=>!st._still&&!matchMedia("(prefers-reduced-motion: reduce)").matches;
+const go=el=>{if(!el||st._noauto)return;setTimeout(()=>el.scrollIntoView({block:"start",behavior:smooth()?"smooth":"auto"}),120)};
+const nextZone=()=>{const n=curZone();return n?$(n.id):$("act-5")};
+const clearCurrent=()=>{const z=curZone();if(!z)return;st._z=st._z||{};st._z[z.id]=true;save();draw();go(nextZone())};
+$("acts").addEventListener("change",e=>{const zz=e.target.dataset.zone;st._z=st._z||{};
+if(zz){st._z[zz]=e.target.checked;save();draw();if(e.target.checked)go(nextZone());return}
+const li=e.target.closest("li.rw");if(!li)return;st[li.dataset.id]=e.target.checked;
+const zEl=li.closest(".z");
+if(e.target.checked&&![...zEl.querySelectorAll("li.rw")].some(x=>!st[x.dataset.id])){st._z[zEl.id]=true;save();draw();go(nextZone())}
+else{save();draw()}});
+$("next").addEventListener("click",e=>{if(e.target.id==="clr")clearCurrent()});
+const tog=(id,key,cls,on,off)=>{const b=$(id);const set=v=>{if(cls)document.body.classList.toggle(cls,v);b.setAttribute("aria-pressed",String(v));if(on)b.textContent=v?on:off};b.addEventListener("click",()=>{st[key]=!st[key];save();set(!!st[key]);fitBar()});set(!!st[key]);return b};
+tog("playbtn","_play","play","Full guide","Play mode");
+tog("optbtn","_hide","hideopt");
+tog("motbtn","_still","");
+const ab=$("autobtn");const setAuto=()=>ab.setAttribute("aria-pressed",String(!st._noauto));ab.addEventListener("click",()=>{st._noauto=!st._noauto;save();setAuto()});setAuto();
+const pick=(id,key,apply,def)=>{const box=$(id);const mark=()=>box.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String((st[key]||def)===b.dataset.v)));box.addEventListener("click",e=>{const v=e.target.dataset&&e.target.dataset.v;if(!v)return;st[key]=v;save();apply(v);mark();fitBar()});mark()};
+pick("theme","_theme",v=>{if(v==="auto")delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=v},"auto");
+pick("size","_size",v=>document.documentElement.style.setProperty("--z",v),"1");
+const msg=t=>{$("msg").textContent=t;setTimeout(()=>{if($("msg").textContent===t)$("msg").textContent=""},4000)};
+$("exp").addEventListener("click",async()=>{const code=btoa(unescape(encodeURIComponent(JSON.stringify(st))));try{await navigator.clipboard.writeText(code);msg("Copied. Paste it on your other device.")}catch(e){$("imp").value=code;$("imp").select();msg("Copy the selected code below.")}});
+$("impbtn").addEventListener("click",()=>{try{const o=JSON.parse(decodeURIComponent(escape(atob($("imp").value.trim()))));if(!o||typeof o!=="object"||Array.isArray(o))throw 0;st=o;save();location.reload()}catch(e){msg("That code didn't read. Copy it again.")}});
+$("reset").addEventListener("click",()=>{const b=$("reset");if(b.dataset.arm!=="1"){b.dataset.arm="1";b.textContent="Tap again to reset";setTimeout(()=>{b.dataset.arm="";b.textContent="Reset ticks"},3000);return}const keep={};for(const k of["_hide","_play","_theme","_size","_still","_noauto"])if(k in st)keep[k]=st[k];st=keep;save();draw();b.dataset.arm="";b.textContent="Reset ticks";msg("Ticks cleared.")});
+document.addEventListener("keydown",e=>{if(e.ctrlKey||e.metaKey||e.altKey||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;const k=e.key.toLowerCase();if(k==="n"){e.preventDefault();clearCurrent()}else if(k==="p")$("playbtn").click();else if(k==="o")$("optbtn").click();else if(k==="escape")$("set").open=false});
+document.addEventListener("click",e=>{if(!$("set").contains(e.target))$("set").open=false});
+draw();
+}
+</script>
+</body>
+</html>
